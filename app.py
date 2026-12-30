@@ -18,6 +18,7 @@ st.set_page_config(
     layout="wide"
 )
 
+# Pequeno ajuste de CSS para deixar o layout mais limpo e os cartões mais bonitos
 st.markdown("""
     <style>
     .block-container {
@@ -117,21 +118,19 @@ with st.sidebar:
     )
     st.session_state["coords_txt"] = coords_input
 
-    hoje = datetime.date.today()
-    data_ini = st.date_input(
-        "Data de início (AAAA-MM-DD)",
-        value=datetime.date(2024, 1, 1),
-        min_value=datetime.date(2014, 10, 1),
-        max_value=hoje,
-        format="YYYY-MM-DD"
-    )
-    data_fim = st.date_input(
-        "Data final (AAAA-MM-DD)",
-        value=min(datetime.date(2025, 12, 31), hoje),
-        min_value=datetime.date(2014, 10, 1),
-        max_value=hoje,
-        format="YYYY-MM-DD"
-    )
+    col1, col2 = st.columns(2)
+    with col1:
+        data_ini = st.date_input(
+            "Início (AAAA-MM-DD)",
+            value=datetime.date(2024, 1, 1),
+            format="YYYY-MM-DD"
+        )
+    with col2:
+        data_fim = st.date_input(
+            "Fim (AAAA-MM-DD)",
+            value=datetime.date(2025, 12, 31),
+            format="YYYY-MM-DD"
+        )
 
     st.caption("Período máximo permitido: **5 anos (1827 dias)**.")
     btn_gerar = st.button("🛰️ Consultar MPC e Gerar Gráfico", type="primary", use_container_width=True)
@@ -149,17 +148,10 @@ with st.sidebar:
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri"
     )
-
-    # CircleMarker vetorial (nunca quebra o ícone)
-    folium.CircleMarker(
-        location=[lat_atual, lon_atual],
-        radius=8,
-        color="#FFFFFF",
-        weight=2,
-        fill=True,
-        fill_color="#EF4444",
-        fill_opacity=1.0,
-        tooltip="Ponto selecionado"
+    folium.Marker(
+        [lat_atual, lon_atual],
+        tooltip="Ponto selecionado",
+        icon=folium.Icon(color="red", icon="crosshairs", prefix="fa")
     ).add_to(m)
 
     map_data = st_folium(m, height=260, use_container_width=True, returned_objects=["last_clicked"])
@@ -253,3 +245,4 @@ if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
     )
 else:
     st.info("Informe as coordenadas (ou clique no mapa), defina o período e clique em **Consultar MPC e Gerar Gráfico**.")
+
