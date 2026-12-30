@@ -1,0 +1,11 @@
+streamlit
+pystac-client
+planetary-computer
+odc-stac
+xarray
+dask
+plotly
+folium
+streamlit-folium
+numpy
+pandas
