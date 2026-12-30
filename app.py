@@ -148,10 +148,15 @@ with st.sidebar:
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri"
     )
-    folium.Marker(
-        [lat_atual, lon_atual],
-        tooltip="Ponto selecionado",
-        icon=folium.Icon(color="red", icon="crosshairs", prefix="fa")
+    folium.CircleMarker(
+        location=[lat_atual, lon_atual],
+        radius=8,
+        color="#FF3B30",       # Cor da borda
+        weight=2.5,            # Espessura da borda
+        fill=True,
+        fill_color="#FFCC00",  # Cor do preenchimento
+        fill_opacity=0.6,
+        tooltip="Ponto selecionado"
     ).add_to(m)
 
     map_data = st_folium(m, height=260, use_container_width=True, returned_objects=["last_clicked"])
