@@ -194,9 +194,11 @@ if btn_gerar:
 
 if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
     df = st.session_state["df_s1"]
+    ultimo_ponto = st.session_state["ultimo_ponto"]
+    ponto_slug = ultimo_ponto.replace(", ", "_").replace(".", "p")
 
     st.subheader("Backscatter (dB) — Sentinel-1 RTC | Polarização VH")
-    st.caption(f"Ponto consultado: `{st.session_state['ultimo_ponto']}`")
+    st.caption(f"Ponto consultado: `{ultimo_ponto}`")
 
     # Cartões de resumo (KPIs)
     m1, m2, m3, m4 = st.columns(4)
@@ -216,8 +218,18 @@ if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
         hovertemplate="<b>VH (S1 RTC)</b><br>Data: %{x|%d/%m/%Y}<br>VH: %{y:.2f} dB<extra></extra>"
     ))
     fig.update_layout(
-        height=490,
-        margin=dict(t=24, r=24, b=65, l=65),
+        title=dict(
+            text=(
+                f"<b>Sentinel-1 RTC — Backscatter VH (dB)</b><br>"
+                f"<span style='font-size:13px; color:#475569;'>"
+                f"Coordenadas: {ultimo_ponto}</span>"
+            ),
+            x=0,
+            xanchor="left",
+            y=0.96
+        ),
+        height=510,
+        margin=dict(t=75, r=24, b=65, l=65),
         xaxis=dict(
             title="Data de observação",
             dtick="M3",           # Força marcações de 3 em 3 meses
@@ -237,17 +249,31 @@ if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
         paper_bgcolor="#FFFFFF"
     )
 
-    with st.container(border=True):
-        st.plotly_chart(fig, use_container_width=True)
+    config_plotly = {
+        "toImageButtonOptions": {
+            "format": "png",
+            "filename": f"s1_rtc_vh_{ponto_slug}",
+            "height": 540,
+            "width": 1100,
+            "scale": 2  # Exporta em alta resolução
+        }
+    }
 
-    # Botão de download do CSV
-    csv = df.to_csv(index=False).encode("utf-8")
+    with st.container(border=True):
+        st.plotly_chart(fig, use_container_width=True, config=config_plotly)
+
+    # Botão de download do CSV com lat e lon incluídos
+    lat_str, lon_str = [p.strip() for p in ultimo_ponto.split(",")]
+    df_csv = df.copy()
+    df_csv["lat"] = float(lat_str)
+    df_csv["lon"] = float(lon_str)
+
+    csv = df_csv.to_csv(index=False).encode("utf-8")
     st.download_button(
         label="📥 Baixar série VH em CSV",
         data=csv,
-        file_name="sentinel1_rtc_vh.csv",
+        file_name=f"sentinel1_rtc_vh_{ponto_slug}.csv",
         mime="text/csv"
     )
 else:
     st.info("Informe as coordenadas (ou clique no mapa), defina o período e clique em **Consultar MPC e Gerar Gráfico**.")
-
