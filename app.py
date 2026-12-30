@@ -10,7 +10,7 @@ import planetary_computer
 import odc.stac
 
 # ------------------------------------------------------------------------------
-# 1. CONFIGURAÇÃO DA PÁGINA E LAYOUT
+# 1. CONFIGURAÇÃO DA PÁGINA E ESTILO VISUAL
 # ------------------------------------------------------------------------------
 st.set_page_config(
     page_title="Monitoramento Radar — Sentinel-1 RTC (MPC)",
@@ -18,8 +18,27 @@ st.set_page_config(
     layout="wide"
 )
 
+# Pequeno ajuste de CSS para deixar o layout mais limpo e os cartões mais bonitos
+st.markdown("""
+    <style>
+    .block-container {
+        padding-top: 1.8rem;
+        padding-bottom: 2rem;
+    }
+    div[data-testid="stMetric"] {
+        background-color: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        padding: 12px 16px;
+        border-radius: 10px;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
 st.title("🛰️ Monitoramento por Radar — Sentinel-1 RTC (MPC)")
-st.caption("Polarização VH | Filtro Boxcar 5×5 (linear → dB) | Consulta otimizada via odc-stac")
+st.caption(
+    "Polarização VH | Filtro Boxcar 5×5 (dados obtidos em escala linear e convertidos para dB) | "
+    "Consulta otimizada via odc-stac"
+)
 
 # Estado inicial da coordenada (permite clique no mapa + digitação manual)
 if "coords_txt" not in st.session_state:
@@ -122,7 +141,7 @@ with st.sidebar:
     if lat_atual is None:
         lat_atual, lon_atual = -17.345491, -56.031041
 
-    # Mapa interativo (Esri Satélite)
+    st.caption("Clique no mapa para atualizar o ponto:")
     m = folium.Map(
         location=[lat_atual, lon_atual],
         zoom_start=12,
@@ -146,7 +165,7 @@ with st.sidebar:
             st.rerun()
 
 # ------------------------------------------------------------------------------
-# 4. PAINEL PRINCIPAL (GRÁFICO PLOTLY)
+# 4. PAINEL PRINCIPAL (MÉTRICAS E GRÁFICO PLOTLY)
 # ------------------------------------------------------------------------------
 if btn_gerar:
     lat, lon = parse_coords(st.session_state["coords_txt"])
@@ -170,8 +189,16 @@ if btn_gerar:
 
 if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
     df = st.session_state["df_s1"]
+
     st.subheader("Backscatter (dB) — Sentinel-1 RTC | Polarização VH")
-    st.caption(f"Ponto: `{st.session_state['ultimo_ponto']}` • {len(df)} observações")
+    st.caption(f"Ponto consultado: `{st.session_state['ultimo_ponto']}`")
+
+    # Cartões de resumo (KPIs)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Observações", f"{len(df)}")
+    m2.metric("VH Médio", f"{df['VH_dB'].mean():.2f} dB")
+    m3.metric("VH Mínimo", f"{df['VH_dB'].min():.2f} dB")
+    m4.metric("VH Máximo", f"{df['VH_dB'].max():.2f} dB")
 
     fig = go.Figure()
     fig.add_trace(go.Scatter(
@@ -184,16 +211,19 @@ if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
         hovertemplate="<b>VH (S1 RTC)</b><br>Data: %{x|%d/%m/%Y}<br>VH: %{y:.2f} dB<extra></extra>"
     ))
     fig.update_layout(
-        height=480,
-        margin=dict(t=20, r=24, b=50, l=60),
+        height=490,
+        margin=dict(t=24, r=24, b=65, l=65),
         xaxis=dict(
             title="Data de observação",
             dtick="M3",           # Força marcações de 3 em 3 meses
             tickformat="%m/%Y",   # Ex: 01/2024, 04/2024, 07/2024
-            gridcolor="#E2E8F0"
+            tickangle=-35,        # Inclina levemente para não encavalar
+            showgrid=True,
+            gridcolor="#F1F5F9"
         ),
         yaxis=dict(
             title="<b>Backscatter VH (dB)</b>",
+            showgrid=True,
             gridcolor="#E2E8F0",
             zeroline=False
         ),
@@ -201,9 +231,11 @@ if "df_s1" in st.session_state and not st.session_state["df_s1"].empty:
         plot_bgcolor="#FFFFFF",
         paper_bgcolor="#FFFFFF"
     )
-    st.plotly_chart(fig, use_container_width=True)
 
-    # Botão extra para baixar o CSV da série
+    with st.container(border=True):
+        st.plotly_chart(fig, use_container_width=True)
+
+    # Botão de download do CSV
     csv = df.to_csv(index=False).encode("utf-8")
     st.download_button(
         label="📥 Baixar série VH em CSV",
